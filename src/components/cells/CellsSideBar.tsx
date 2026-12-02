@@ -13,8 +13,6 @@ import { SettingsContext } from '../../settings';
 import { useCatalogueList } from '../../hooks/use-catalogue-list';
 import { ISharingScope } from '../../naavre-common/types/NaaVRECatalogue/BaseAssets';
 import { SharingScopesContext } from './SharingScopesContext';
-import { useUserInfo } from '../../hooks/use-user-info';
-import { UserInfoContext } from './UserInfoContext';
 
 export function CellsSideBar({
   refreshKey,
@@ -49,8 +47,6 @@ export function CellsSideBar({
     getAllPages: true
   });
 
-  const userInfo = useUserInfo();
-
   return (
     <Paper
       elevation={12}
@@ -68,50 +64,48 @@ export function CellsSideBar({
       }}
     >
       <SharingScopesContext.Provider value={sharingScopesResponse.results}>
-        <UserInfoContext.Provider value={userInfo}>
-          <CellsList
-            title="Workflow Components Catalog"
-            cells={cellsListResponse.results}
-            loading={loading}
-            message={
-              errorMessage
-                ? errorMessage
-                : cellsListResponse.count === 0
-                  ? 'There are no workflow components in your catalogue. Get started by creating a notebook and containerizing a cell.'
-                  : null
-            }
-            selectedCellInList={selectedCellInList}
-            setSelectedCell={setSelectedCell}
-            fetchCellsListResponse={fetchCellsListResponse}
-            button={
-              <Tooltip title="Refresh" arrow>
-                <IconButton
-                  aria-label="Reload"
-                  style={{ color: 'white', borderRadius: '100%' }}
-                  onClick={() => fetchCellsListResponse()}
-                >
-                  <RefreshIcon />
-                </IconButton>
-              </Tooltip>
-            }
-            filter={<ListFilter setUrl={setCellsListUrl} />}
-            pageNav={
-              <PageNav
-                listResponse={cellsListResponse}
-                setUrl={setCellsListUrl}
-              />
-            }
-          />
-          <CellsList
-            title="Special Components"
-            cells={specialCells}
-            loading={false}
-            message={null}
-            selectedCellInList={selectedCellInList}
-            setSelectedCell={setSelectedCell}
-            fetchCellsListResponse={fetchCellsListResponse}
-          />
-        </UserInfoContext.Provider>
+        <CellsList
+          title="Workflow Components Catalog"
+          cells={cellsListResponse.results}
+          loading={loading}
+          message={
+            errorMessage
+              ? errorMessage
+              : cellsListResponse.count === 0
+                ? 'There are no workflow components in your catalogue. Get started by creating a notebook and containerizing a cell.'
+                : null
+          }
+          selectedCellInList={selectedCellInList}
+          setSelectedCell={setSelectedCell}
+          fetchCellsListResponse={fetchCellsListResponse}
+          button={
+            <Tooltip title="Refresh" arrow>
+              <IconButton
+                aria-label="Reload"
+                style={{ color: 'white', borderRadius: '100%' }}
+                onClick={() => fetchCellsListResponse()}
+              >
+                <RefreshIcon />
+              </IconButton>
+            </Tooltip>
+          }
+          filter={<ListFilter setUrl={setCellsListUrl} />}
+          pageNav={
+            <PageNav
+              listResponse={cellsListResponse}
+              setUrl={setCellsListUrl}
+            />
+          }
+        />
+        <CellsList
+          title="Special Components"
+          cells={specialCells}
+          loading={false}
+          message={null}
+          selectedCellInList={selectedCellInList}
+          setSelectedCell={setSelectedCell}
+          fetchCellsListResponse={fetchCellsListResponse}
+        />
       </SharingScopesContext.Provider>
     </Paper>
   );

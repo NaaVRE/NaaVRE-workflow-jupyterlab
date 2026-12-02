@@ -37,6 +37,7 @@ import {
   isCellNameAvailable,
   upsertDraftCellInCatalogue
 } from '../utils/catalog';
+import { IUserInfo } from '../hooks/use-user-info';
 
 import { ISelectedNodeIO, updateSelectedNodeIO } from './chart/NodeIO';
 
@@ -44,7 +45,9 @@ interface ISelectedNodeTitle {
   nodeId: string;
 }
 
-export interface IProps {}
+export interface IProps {
+  userinfo?: IUserInfo;
+}
 
 interface IWorkflowActionDialogState {
   open: boolean;
@@ -125,7 +128,10 @@ export class Composer extends React.Component<IProps, IState> {
               droppedNode !== undefined
             ) {
               const draftCell = {
-                ...droppedNode.properties.cell
+                ...droppedNode.properties.cell,
+                ...(this.props.userinfo?.preferred_username
+                  ? { owner: this.props.userinfo.preferred_username }
+                  : {})
               } as ICell & { type?: string };
               delete draftCell.type;
               const normalizedNode = {
@@ -227,7 +233,21 @@ export class Composer extends React.Component<IProps, IState> {
     const save = this.draftCellSaveQueue
       .catch(() => undefined)
       .then(async () => {
-        const savedCell = await upsertDraftCellInCatalogue(cell, this.context);
+        let cellToSave = cell;
+        if (cell.url === 'new-draft-component') {
+          const owner = this.props.userinfo?.preferred_username;
+          if (!owner) {
+            throw new Error(
+              'Cannot save a new draft workflow component before user information is available'
+            );
+          }
+          cellToSave = { ...cell, owner };
+        }
+
+        const savedCell = await upsertDraftCellInCatalogue(
+          cellToSave,
+          this.context
+        );
         await new Promise<void>(resolve => {
           this.setState(state => {
             const chart = state.chart;
@@ -247,6 +267,7 @@ export class Composer extends React.Component<IProps, IState> {
                       cell: {
                         ...node.properties.cell,
                         title: savedCell.title,
+                        owner: savedCell.owner ?? cellToSave.owner,
                         url: savedCell.url,
                         version: 1,
                         versions: savedCell.versions
