@@ -21,7 +21,7 @@ import { theme } from '../Theme';
 import { SettingsContext } from '../settings';
 import { nodeCustomFactory } from './chart/DraftNode';
 import { nodeInnerCustomFactory } from './chart/NodeInnerCustom';
-import { PortCustom } from './chart/PortCustom';
+import { portCustomFactory } from './chart/PortCustom';
 import { LinkCustom } from './chart/LinkCustom';
 import { ChartElementEditor } from './chart/ChartElementEditor';
 import {
@@ -82,6 +82,7 @@ export class Composer extends React.Component<IProps, IState> {
   state = DefaultState;
   containerRef: React.RefObject<HTMLDivElement>;
   NodeCustom: ReturnType<typeof nodeCustomFactory>;
+  PortCustom: ReturnType<typeof portCustomFactory>;
   draftCellSaveQueue: Promise<void> = Promise.resolve();
   static contextType = SettingsContext;
   declare context: React.ContextType<typeof SettingsContext>;
@@ -93,6 +94,7 @@ export class Composer extends React.Component<IProps, IState> {
       this.setSelectedNodeIO,
       this.setSelectedNodeTitle
     );
+    this.PortCustom = portCustomFactory(this.setSelectedNodeIO);
   }
 
   chartStateActions = mapValues(
@@ -189,8 +191,12 @@ export class Composer extends React.Component<IProps, IState> {
     });
   };
 
-  setSelectedNodeIO = (nodeId: string, direction: NodeIODirection) => {
-    this.setState({ selectedNodeIO: { nodeId, direction } });
+  setSelectedNodeIO = (
+    nodeId: string,
+    direction: NodeIODirection,
+    name?: string
+  ) => {
+    this.setState({ selectedNodeIO: { nodeId, direction, name } });
   };
 
   setSelectedNodeTitle = (nodeId: string) => {
@@ -385,7 +391,7 @@ export class Composer extends React.Component<IProps, IState> {
                     this.state.chart,
                     this.setSelectedChartParam
                   ),
-                  Port: PortCustom,
+                  Port: this.PortCustom,
                   Link: LinkCustom
                 }}
               />
@@ -406,12 +412,27 @@ export class Composer extends React.Component<IProps, IState> {
               <NodeIODialog
                 open={this.state.selectedNodeIO !== null}
                 direction={this.state.selectedNodeIO?.direction ?? null}
+                initialName={this.state.selectedNodeIO?.name ?? ''}
+                initialType={
+                  this.state.selectedNodeIO
+                    ? (this.state.chart.nodes[
+                        this.state.selectedNodeIO.nodeId
+                      ]?.properties.cell[
+                        this.state.selectedNodeIO.direction === 'input'
+                          ? 'inputs'
+                          : 'outputs'
+                      ].find(
+                        variable =>
+                          variable.name === this.state.selectedNodeIO?.name
+                      )?.type ?? 'str')
+                    : 'str'
+                }
                 existingNames={
                   this.state.selectedNodeIO
                     ? Object.keys(
                         this.state.chart.nodes[this.state.selectedNodeIO.nodeId]
                           ?.ports ?? {}
-                      )
+                      ).filter(name => name !== this.state.selectedNodeIO?.name)
                     : []
                 }
                 onClose={() => this.setState({ selectedNodeIO: null })}
