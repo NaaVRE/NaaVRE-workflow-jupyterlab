@@ -315,6 +315,16 @@ export class Composer extends React.Component<IProps, IState> {
       return;
     }
 
+    if (
+      node.properties.cell.owner !== this.props.userinfo?.preferred_username
+    ) {
+      console.error(
+        `Cannot modify title for draft node not owned by current user: ${selectedNodeTitle.nodeId}`
+      );
+      this.setState({ selectedNodeTitle: null });
+      return;
+    }
+
     if (node.properties.cell.title === title) {
       this.setState({ selectedNodeTitle: null });
       return;
