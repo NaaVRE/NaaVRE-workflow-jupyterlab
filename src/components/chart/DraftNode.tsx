@@ -1,4 +1,4 @@
-import React, { ForwardedRef } from 'react';
+import React, { ForwardedRef, useContext } from 'react';
 import styled from 'styled-components';
 import { INodeDefaultProps } from '@mrblenny/react-flow-chart';
 import Stack from '@mui/material/Stack';
@@ -11,6 +11,7 @@ import { ButtonAddIO } from './ButtonAddIO';
 import { NodeIODirection } from './NodeIODialog';
 import { NodeCustom } from './NodeCustom';
 import { EditTitle } from './EditTitle';
+import { UserInfoContext } from '../cells/UserInfoContext';
 
 const DraftNodeContainer = styled.div<{ width: string; height: string }>`
   position: absolute;
@@ -27,9 +28,11 @@ const DraftNodeContainer = styled.div<{ width: string; height: string }>`
 
 function DraftNodeTitle({
   cell,
+  userIsOwner,
   onEditTitle
 }: {
   cell: ICell;
+  userIsOwner: boolean;
   onEditTitle: () => void;
 }) {
   const regex = new RegExp(`-${cell.owner}$`);
@@ -68,7 +71,7 @@ function DraftNodeTitle({
         <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
           draft
         </Typography>
-        <EditTitle onClick={onEditTitle} />
+        {userIsOwner && <EditTitle onClick={onEditTitle} />}
       </Stack>
     </div>
   );
@@ -104,6 +107,10 @@ export const DraftNode = React.forwardRef(
     },
     ref: ForwardedRef<HTMLDivElement>
   ) => {
+    const userinfo = useContext(UserInfoContext);
+    const userIsOwner =
+      node.properties.cell.owner === userinfo.preferred_username;
+
     if (node.properties.cell.is_draft !== true) {
       return (
         <NodeCustom node={node} ref={ref} {...otherProps}>
@@ -127,6 +134,7 @@ export const DraftNode = React.forwardRef(
       >
         <DraftNodeTitle
           cell={node.properties.cell}
+          userIsOwner={userIsOwner}
           onEditTitle={() => onEditTitle(node.id)}
         />
         <ButtonAddIO
