@@ -30,6 +30,10 @@ import { Composer } from './components/Composer';
 import React from 'react';
 import { ISettings, SettingsContext } from './settings';
 import { IJupyterContext, JupyterContext } from './jupyter-context';
+import {
+  UserInfoContext,
+  UserInfoProvider
+} from './components/cells/UserInfoContext';
 
 /**
  * DocumentWidget: widget that represents the view or editor for a file type.
@@ -103,7 +107,13 @@ export class ExperimentManagerWidget extends ReactWidget {
     return (
       <JupyterContext.Provider value={this.jupyterContext}>
         <SettingsContext.Provider value={this.settings}>
-          <Composer ref={this.composerRef} />
+          <UserInfoProvider>
+            <UserInfoContext.Consumer>
+              {userinfo => (
+                <Composer ref={this.composerRef} userinfo={userinfo} />
+              )}
+            </UserInfoContext.Consumer>
+          </UserInfoProvider>
         </SettingsContext.Provider>
       </JupyterContext.Provider>
     );

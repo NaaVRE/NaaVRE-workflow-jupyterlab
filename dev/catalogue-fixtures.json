@@ -345,8 +345,9 @@
       "description": "",
       "created": "2025-01-19T21:37:23.503Z",
       "modified": "2025-01-19T21:37:23.503Z",
-      "owner": 3,
-      "virtual_lab": "test-virtual-lab-1"
+      "owner": 2,
+      "virtual_lab": "test-virtual-lab-1",
+      "shared_with_users": [3]
     }
   },
   {
