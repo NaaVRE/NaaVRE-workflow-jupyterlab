@@ -77,7 +77,11 @@ function PortCustomElement(
   return (
     <PortDefaultOuter>
       <Tooltip
-        title={isDraft && isOwner ? `Edit ${direction} "${props.port.id}"` : props.port.id}
+        title={
+          isDraft && isOwner
+            ? `Edit ${direction} "${props.port.id}"`
+            : props.port.id
+        }
         placement="bottom"
         arrow
       >
