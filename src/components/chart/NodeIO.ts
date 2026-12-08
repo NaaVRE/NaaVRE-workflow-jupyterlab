@@ -79,7 +79,8 @@ export function updateSelectedNodeIO(
       properties: {
         color: getVariableColor(name),
         parentNodeType: node.type,
-        parentNodeIsDraft: cell.is_draft === true
+        parentNodeIsDraft: cell.is_draft === true,
+        parentNodeOwner: cell.owner
       }
     };
   }

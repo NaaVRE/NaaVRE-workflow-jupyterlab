@@ -1,7 +1,8 @@
-import React, { CSSProperties, ReactNode } from 'react';
+import React, { CSSProperties, ReactNode, useContext } from 'react';
 import Tooltip from '@mui/material/Tooltip';
 import { IPortDefaultProps } from '@mrblenny/react-flow-chart';
 import { NodeIODirection } from './NodeIODialog';
+import { UserInfoContext } from '../cells/UserInfoContext';
 
 type EditNodeIO = (
   nodeId: string,
@@ -65,6 +66,9 @@ function PortCustomElement(
   const isSpecialNode =
     props.port.properties.parentNodeType !== 'workflow-cell';
   const isDraft = props.port.properties.parentNodeIsDraft === true;
+  const userinfo = useContext(UserInfoContext);
+  const isOwner =
+    props.port.properties.parentNodeOwner === userinfo.preferred_username;
   const direction: NodeIODirection =
     props.port.type === 'left' ? 'input' : 'output';
 
@@ -73,7 +77,7 @@ function PortCustomElement(
   return (
     <PortDefaultOuter>
       <Tooltip
-        title={isDraft ? `Edit ${direction} "${props.port.id}"` : props.port.id}
+        title={isDraft && isOwner ? `Edit ${direction} "${props.port.id}"` : props.port.id}
         placement="bottom"
         arrow
       >
@@ -84,7 +88,7 @@ function PortCustomElement(
             ...positionStyle
           }}
           onClick={event => {
-            if (!isDraft || props.onEditIO === undefined) {
+            if (!isDraft || !isOwner || props.onEditIO === undefined) {
               return;
             }
             const nodeId =

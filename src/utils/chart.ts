@@ -71,7 +71,8 @@ export function cellToChartNode(cell: ICell | ISpecialCell): INode {
             properties: {
               color: getVariableColor(v.name),
               parentNodeType: type,
-              parentNodeIsDraft: 'is_draft' in cell && cell.is_draft === true
+              parentNodeIsDraft: 'is_draft' in cell && cell.is_draft === true,
+              parentNodeOwner: 'owner' in cell ? cell.owner : undefined
             }
           }
         ];
@@ -85,7 +86,8 @@ export function cellToChartNode(cell: ICell | ISpecialCell): INode {
             properties: {
               color: getVariableColor(v.name),
               parentNodeType: type,
-              parentNodeIsDraft: 'is_draft' in cell && cell.is_draft === true
+              parentNodeIsDraft: 'is_draft' in cell && cell.is_draft === true,
+              parentNodeOwner: 'owner' in cell ? cell.owner : undefined
             }
           }
         ];

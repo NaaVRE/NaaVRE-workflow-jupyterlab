@@ -150,7 +150,8 @@ export class Composer extends React.Component<IProps, IState> {
                       ...port,
                       properties: {
                         ...port.properties,
-                        parentNodeType: 'workflow-cell'
+                        parentNodeType: 'workflow-cell',
+                        parentNodeOwner: draftCell.owner
                       }
                     }
                   ])
