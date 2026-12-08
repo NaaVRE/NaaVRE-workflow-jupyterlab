@@ -21,12 +21,16 @@ export function NodeIODialog({
   open,
   direction,
   existingNames,
+  initialName = '',
+  initialType = 'str',
   onClose,
   onSave
 }: {
   open: boolean;
   direction: NodeIODirection | null;
   existingNames: string[];
+  initialName?: string;
+  initialType?: VariableType;
   onClose: () => void;
   onSave: (name: string, type: VariableType) => void;
 }) {
@@ -35,10 +39,10 @@ export function NodeIODialog({
 
   useEffect(() => {
     if (open) {
-      setName('');
-      setType('str');
+      setName(initialName);
+      setType(initialType);
     }
-  }, [open, direction]);
+  }, [open, direction, initialName, initialType]);
 
   const handleSave = () => {
     const trimmedName = name.trim();
@@ -57,7 +61,7 @@ export function NodeIODialog({
       maxWidth="xs"
     >
       <DialogTitle id="node-io-dialog-title">
-        Add {direction ?? 'variable'}
+        {initialName ? 'Edit' : 'Add'} {direction ?? 'variable'}
       </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>

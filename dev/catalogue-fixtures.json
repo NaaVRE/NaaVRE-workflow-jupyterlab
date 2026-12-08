@@ -502,6 +502,19 @@
   },
   {
     "model": "workflow_cells.basevariable",
+    "pk": 9,
+    "fields": {
+      "name": "int_test_1",
+      "type": "int"
+    }
+  },
+  {
+    "model": "workflow_cells.output",
+    "pk": 9,
+    "fields": {}
+  },
+  {
+    "model": "workflow_cells.basevariable",
     "pk": 6,
     "fields": {
       "name": "param_test_1",
@@ -605,7 +618,7 @@
       "source_url": "",
       "dependencies": [],
       "inputs": [],
-      "outputs": [],
+      "outputs": [9],
       "confs": [],
       "params": [],
       "secrets": [],

@@ -10,24 +10,19 @@ import {
 import { chart as mockChart } from '../../mocks/chart';
 import { nodeCustomFactory } from './DraftNode';
 import { nodeInnerCustomFactory } from './NodeInnerCustom';
-import { PortCustom } from './PortCustom';
+import { portCustomFactory } from './PortCustom';
 import { LinkCustom } from './LinkCustom';
-import {
-  getVariableColor,
-  IChart,
-  IChartParam,
-  validateLink
-} from '../../utils/chart';
-import { NodeIODialog, NodeIODirection } from './NodeIODialog';
+import { IChart, IChartParam, validateLink } from '../../utils/chart';
+import { NodeIODialog } from './NodeIODialog';
 import { NodeTitleDialog } from './NodeTitleDialog';
 import { VariableType } from '../../naavre-common/types/NaaVRECatalogue/WorkflowCells';
+import { ISelectedNodeIO, updateSelectedNodeIO } from './NodeIO';
 
 function FlowChartStory() {
   const [chart, setChart] = useState<IChart | null>(mockChart);
-  const [selectedNodeIO, setSelectedNodeIO] = useState<{
-    nodeId: string;
-    direction: NodeIODirection;
-  } | null>(null);
+  const [selectedNodeIO, setSelectedNodeIO] = useState<ISelectedNodeIO | null>(
+    null
+  );
   const [selectedNodeTitle, setSelectedNodeTitle] = useState<string | null>(
     null
   );
@@ -37,6 +32,13 @@ function FlowChartStory() {
       nodeCustomFactory(
         (nodeId, direction) => setSelectedNodeIO({ nodeId, direction }),
         nodeId => setSelectedNodeTitle(nodeId)
+      ),
+    []
+  );
+  const Port = useMemo(
+    () =>
+      portCustomFactory((nodeId, direction, name) =>
+        setSelectedNodeIO({ nodeId, direction, name })
       ),
     []
   );
@@ -54,51 +56,9 @@ function FlowChartStory() {
       if (selectedNodeIO === null) {
         return;
       }
-      setChart(currentChart => {
-        if (currentChart === null) {
-          return currentChart;
-        }
-        const node = currentChart.nodes[selectedNodeIO.nodeId];
-        if (node === undefined) {
-          return currentChart;
-        }
-        const variable = { name, type };
-        return {
-          ...currentChart,
-          nodes: {
-            ...currentChart.nodes,
-            [node.id]: {
-              ...node,
-              properties: {
-                ...node.properties,
-                cell: {
-                  ...node.properties.cell,
-                  inputs:
-                    selectedNodeIO.direction === 'input'
-                      ? [...node.properties.cell.inputs, variable]
-                      : node.properties.cell.inputs,
-                  outputs:
-                    selectedNodeIO.direction === 'output'
-                      ? [...node.properties.cell.outputs, variable]
-                      : node.properties.cell.outputs
-                }
-              },
-              ports: {
-                ...node.ports,
-                [name]: {
-                  id: name,
-                  type: selectedNodeIO.direction === 'input' ? 'left' : 'right',
-                  properties: {
-                    color: getVariableColor(name),
-                    parentNodeType: node.type,
-                    parentNodeIsDraft: node.properties.cell.is_draft === true
-                  }
-                }
-              }
-            }
-          }
-        };
-      });
+      setChart(currentChart =>
+        updateSelectedNodeIO(currentChart, selectedNodeIO, name, type)
+      );
       setSelectedNodeIO(null);
     },
     [selectedNodeIO]
@@ -149,14 +109,25 @@ function FlowChartStory() {
         Components={{
           Node: Node as React.FunctionComponent<INodeDefaultProps>,
           NodeInner: nodeInnerCustomFactory(chart, setSelectedChartParam),
-          Port: PortCustom,
+          Port,
           Link: LinkCustom
         }}
       />
       <NodeIODialog
         open={selectedNodeIO !== null}
         direction={selectedNodeIO?.direction ?? null}
-        existingNames={Object.keys(selectedNode?.ports ?? {})}
+        initialName={selectedNodeIO?.name ?? ''}
+        initialType={
+          selectedNodeIO
+            ? (selectedNode?.properties.cell[
+                selectedNodeIO.direction === 'input' ? 'inputs' : 'outputs'
+              ].find(variable => variable.name === selectedNodeIO.name)?.type ??
+              'str')
+            : 'str'
+        }
+        existingNames={Object.keys(selectedNode?.ports ?? {}).filter(
+          name => name !== selectedNodeIO?.name
+        )}
         onClose={() => setSelectedNodeIO(null)}
         onSave={saveNodeIO}
       />
