@@ -194,7 +194,7 @@ export function CellShareDialog({
       .then(onUpdated)
       .catch(e => setError(e))
       .finally(() => setLoading(false));
-  }, [onClose, onUpdated]);
+  }, [onClose, onUpdated, saveCell]);
 
   return (
     <Dialog open={open}>
