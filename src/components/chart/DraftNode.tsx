@@ -137,18 +137,22 @@ export const DraftNode = React.forwardRef(
           userIsOwner={userIsOwner}
           onEditTitle={() => onEditTitle(node.id)}
         />
-        <ButtonAddIO
-          ariaLabel="Add input"
-          title="Add input"
-          style={{ left: '5%', top: insertInputButtonY }}
-          onClick={() => onAddIO(node.id, 'input')}
-        />
-        <ButtonAddIO
-          ariaLabel="Add output"
-          title="Add output"
-          style={{ right: '5%', top: insertOutputButtonY }}
-          onClick={() => onAddIO(node.id, 'output')}
-        />
+        {userIsOwner && (
+          <>
+            <ButtonAddIO
+              ariaLabel="Add input"
+              title="Add input"
+              style={{ left: '5%', top: insertInputButtonY }}
+              onClick={() => onAddIO(node.id, 'input')}
+            />
+            <ButtonAddIO
+              ariaLabel="Add output"
+              title="Add output"
+              style={{ right: '5%', top: insertOutputButtonY }}
+              onClick={() => onAddIO(node.id, 'output')}
+            />
+          </>
+        )}
         {children}
       </DraftNodeContainer>
     );
