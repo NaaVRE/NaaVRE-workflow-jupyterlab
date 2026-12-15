@@ -7,7 +7,6 @@ import { Typography } from '@mui/material';
 import { ICell } from '../../naavre-common/types/NaaVRECatalogue/WorkflowCells';
 import { INode } from '../../utils/chart';
 import { TooltipOverflowLabel } from '../common/TooltipOverflowLabel';
-import { ButtonAddIO } from './ButtonAddIO';
 import { NodeIODirection } from './NodeIODialog';
 import { NodeCustom } from './NodeCustom';
 import { EditTitle } from './EditTitle';
@@ -86,12 +85,6 @@ function getNodeHeight(node: INode) {
   return `${(maxPortsCount + 2) * portHeightPx}px`;
 }
 
-function getBottomPortPosition(node: INode, side: 'left' | 'right') {
-  return Object.values(node.ports)
-    .filter(port => port.type === side && port.position !== undefined)
-    .sort((a, b) => (b.position?.y ?? 0) - (a.position?.y ?? 0))[0]?.position;
-}
-
 export const DraftNode = React.forwardRef(
   (
     {
@@ -119,10 +112,6 @@ export const DraftNode = React.forwardRef(
       );
     }
 
-    const insertInputButtonY =
-      (getBottomPortPosition(node, 'left')?.y ?? 0) + 5;
-    const insertOutputButtonY =
-      (getBottomPortPosition(node, 'right')?.y ?? 0) + 5;
     const width = node.type !== 'workflow-cell' ? '200px' : '250px';
 
     return (
@@ -136,18 +125,6 @@ export const DraftNode = React.forwardRef(
           cell={node.properties.cell}
           userIsOwner={userIsOwner}
           onEditTitle={() => onEditTitle(node.id)}
-        />
-        <ButtonAddIO
-          ariaLabel="Add input"
-          title="Add input"
-          style={{ left: '5%', top: insertInputButtonY }}
-          onClick={() => onAddIO(node.id, 'input')}
-        />
-        <ButtonAddIO
-          ariaLabel="Add output"
-          title="Add output"
-          style={{ right: '5%', top: insertOutputButtonY }}
-          onClick={() => onAddIO(node.id, 'output')}
         />
         {children}
       </DraftNodeContainer>

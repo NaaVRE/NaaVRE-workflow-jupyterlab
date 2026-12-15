@@ -54,8 +54,7 @@ export function updateSelectedNodeIO(
         type: selectedNodeIO.direction === 'input' ? 'left' : 'right',
         properties: {
           color: getVariableColor(name),
-          parentNodeType: node.type,
-          parentNodeIsDraft: cell.is_draft === true
+          parentNodeType: node.type
         }
       }
     }
