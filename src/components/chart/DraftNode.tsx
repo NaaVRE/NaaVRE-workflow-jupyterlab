@@ -7,7 +7,6 @@ import { Typography } from '@mui/material';
 import { ICell } from '../../naavre-common/types/NaaVRECatalogue/WorkflowCells';
 import { INode } from '../../utils/chart';
 import { TooltipOverflowLabel } from '../common/TooltipOverflowLabel';
-import { NodeIODirection } from './NodeIODialog';
 import { NodeCustom } from './NodeCustom';
 import { EditTitle } from './EditTitle';
 import { UserInfoContext } from '../cells/UserInfoContext';
@@ -90,12 +89,10 @@ export const DraftNode = React.forwardRef(
     {
       node,
       children,
-      onAddIO,
       onEditTitle,
       ...otherProps
     }: INodeDefaultProps & {
       node: INode;
-      onAddIO: (nodeId: string, direction: NodeIODirection) => void;
       onEditTitle: (nodeId: string) => void;
     },
     ref: ForwardedRef<HTMLDivElement>
@@ -133,7 +130,6 @@ export const DraftNode = React.forwardRef(
 );
 
 export function nodeCustomFactory(
-  onAddIO: (nodeId: string, direction: NodeIODirection) => void,
   onEditTitle: (nodeId: string) => void
 ) {
   return React.forwardRef(
@@ -143,7 +139,6 @@ export function nodeCustomFactory(
     ) => (
       <DraftNode
         node={node}
-        onAddIO={onAddIO}
         onEditTitle={onEditTitle}
         ref={ref}
         {...otherProps}
