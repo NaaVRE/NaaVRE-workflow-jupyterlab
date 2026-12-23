@@ -1,5 +1,15 @@
 version: 2
 updates:
+  - package-ecosystem: "docker-compose"
+    directory: "/dev"
+    labels:
+      - "maintenance"
+    allow:
+      - dependency-name: naavre/naavre-workflow-service
+      - dependency-name: naavre/naavre-catalogue-service
+    schedule:
+      interval: daily
+
   - package-ecosystem: "github-actions"
     directory: "/"
     labels:
