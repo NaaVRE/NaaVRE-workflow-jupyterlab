@@ -1,7 +1,6 @@
 import * as React from 'react';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
-import Typography from '@mui/material/Typography';
 import {
   IConfig,
   IFlowChartCallbacks,
@@ -11,7 +10,8 @@ import {
 import { CellInfo } from '../common/CellInfo';
 import { CellInfoHeader } from '../common/CellInfoHeader';
 import { IChart, INode } from '../../utils/chart';
-import { AddToNotebookDialog, INotebookSelection } from './AddToNotebookDialog';
+import { ICell } from '../../naavre-common/types/NaaVRECatalogue/WorkflowCells';
+import { AddToNotebookDialog } from './AddToNotebookDialog';
 
 function LinkEditor({ link, onClose }: { link: ILink; onClose: () => void }) {
   return <CellInfoHeader onClose={onClose}>Link</CellInfoHeader>;
@@ -24,7 +24,7 @@ function NodeEditor({
 }: {
   node: INode;
   onClose: () => void;
-  onAddToNotebook: () => void;
+  onAddToNotebook: (cell: ICell) => void;
 }) {
   return (
     <>
@@ -34,7 +34,10 @@ function NodeEditor({
       <CellInfo cell={node.properties.cell} />
       {node.properties.cell.is_draft && (
         <div style={{ margin: '15px' }}>
-          <Button variant="contained" onClick={onAddToNotebook}>
+          <Button
+            variant="contained"
+            onClick={() => onAddToNotebook(node.properties.cell)}
+          >
             Add to notebook
           </Button>
         </div>
@@ -56,10 +59,7 @@ export function ChartElementEditor({
 }) {
   const [addToNotebookDialogOpen, setAddToNotebookDialogOpen] =
     React.useState(false);
-  const [selectedNotebook, setSelectedNotebook] = React.useState<{
-    nodeId: string;
-    selection: INotebookSelection;
-  } | null>(null);
+  const [notebookCell, setNotebookCell] = React.useState<ICell | null>(null);
 
   // when no chart element is selected, chart.selected === {}
   if (!chart.selected.id) {
@@ -73,9 +73,9 @@ export function ChartElementEditor({
     });
   }
 
-  function onSelectNotebook(selection: INotebookSelection) {
-    setSelectedNotebook({ nodeId: chart.selected.id as string, selection });
-    setAddToNotebookDialogOpen(false);
+  function openAddToNotebook(cell: ICell) {
+    setNotebookCell(cell);
+    setAddToNotebookDialogOpen(true);
   }
 
   return (
@@ -102,16 +102,9 @@ export function ChartElementEditor({
           <NodeEditor
             node={chart.nodes[chart.selected.id as string]}
             onClose={onClose}
-            onAddToNotebook={() => setAddToNotebookDialogOpen(true)}
+            onAddToNotebook={openAddToNotebook}
           />
         )}
-        {chart.selected.type === 'node' &&
-          chart.nodes[chart.selected.id as string].properties.cell.is_draft &&
-          selectedNotebook?.nodeId === chart.selected.id && (
-            <Typography variant="body2" sx={{ mx: 2, mb: 2 }}>
-              Selected notebook: {selectedNotebook.selection.path}
-            </Typography>
-          )}
         <div style={{ margin: '15px' }}>
           <Button
             variant="contained"
@@ -123,11 +116,13 @@ export function ChartElementEditor({
           </Button>
         </div>
       </Paper>
-      <AddToNotebookDialog
-        open={addToNotebookDialogOpen}
-        onClose={() => setAddToNotebookDialogOpen(false)}
-        onSelect={onSelectNotebook}
-      />
+      {notebookCell && (
+        <AddToNotebookDialog
+          open={addToNotebookDialogOpen}
+          onClose={() => setAddToNotebookDialogOpen(false)}
+          cell={notebookCell}
+        />
+      )}
     </>
   );
 }
