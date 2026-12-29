@@ -20,7 +20,12 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import Alert from '@mui/material/Alert';
-import { getChartParam, IChart, normalizeChart } from '../../utils/chart';
+import {
+  getChartParam,
+  hasDirectedCycle,
+  IChart,
+  normalizeChart
+} from '../../utils/chart';
 import { JupyterContext } from '../../jupyter-context';
 import { PathExt } from '@jupyterlab/coreutils';
 import { SettingsContext } from '../../settings';
@@ -120,6 +125,7 @@ function WorkflowActionDialogContent({
   );
   const [cron, setCron] = useState<string | null>(null);
   const [hasDraftCells, setHasDraftCells] = useState<boolean>(false);
+  const [hasCyclicWorkflow, setHasCyclicWorkflow] = useState<boolean>(false);
   const [submittedWorkflow, setSubmittedWorkflow] =
     useState<SubmitWorkflowResponse | null>(null);
   const [exportedWorkflow, setExportedWorkflow] = useState<string | null>(null);
@@ -174,9 +180,10 @@ function WorkflowActionDialogContent({
       });
     });
     setHasDraftCells(hasDraftCells);
+    setHasCyclicWorkflow(hasDirectedCycle(chart));
     setParams(Object.fromEntries(Object.entries(params).sort()));
     setSecrets(Object.fromEntries(Object.entries(secrets).sort()));
-  }, [chart.properties, chart.nodes]);
+  }, [chart.properties, chart.nodes, chart.links]);
 
   const updateParamValue = async (
     event: ChangeEvent<{ value: string }>,
@@ -226,6 +233,10 @@ function WorkflowActionDialogContent({
       [name: string]: ISecretFormValue;
     }
   ) => {
+    if (action === 'run' && hasDirectedCycle(chart)) {
+      return;
+    }
+
     const paramsPayload: Array<IParamValuePayload> = [];
     const secretsPayload: Array<ISecretValuePayload> = [];
     Object.values(params).forEach(({ node_ids, name, value, ...rest }) => {
@@ -491,6 +502,18 @@ function WorkflowActionDialogContent({
                 </Alert>
               </Stack>
             )}
+            {action === 'run' && hasCyclicWorkflow && (
+              <Stack
+                direction="column"
+                spacing={2}
+                style={{ marginTop: '2rem' }}
+              >
+                <Alert severity="error">
+                  You cannot run this workflow because it contains a directed
+                  cycle. Remove an edge to make the workflow acyclic.
+                </Alert>
+              </Stack>
+            )}
             <Stack
               direction="row"
               spacing={2}
@@ -502,14 +525,20 @@ function WorkflowActionDialogContent({
             >
               <WorkflowRepeatPicker
                 setCron={setCron}
-                disabled={hasDraftCells}
+                disabled={
+                  hasDraftCells || (action === 'run' && hasCyclicWorkflow)
+                }
               />
               <Button
                 variant="contained"
                 className={'lw-panel-button'}
                 onClick={() => doWorkflowAction(params, secrets)}
                 color="primary"
-                disabled={hasDraftCells || !allValuesFilled()}
+                disabled={
+                  hasDraftCells ||
+                  (action === 'run' && hasCyclicWorkflow) ||
+                  !allValuesFilled()
+                }
                 style={{
                   float: 'right'
                 }}
