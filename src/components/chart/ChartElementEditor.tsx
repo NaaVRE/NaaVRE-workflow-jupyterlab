@@ -22,6 +22,11 @@ function NodeEditor({ node, onClose }: { node: INode; onClose: () => void }) {
         {node.properties.cell.title}
       </CellInfoHeader>
       <CellInfo cell={node.properties.cell} />
+      {node.properties.cell.is_draft && (
+        <div style={{ margin: '15px' }}>
+          <Button variant="contained">Add to notebook</Button>
+        </div>
+      )}
     </>
   );
 }
