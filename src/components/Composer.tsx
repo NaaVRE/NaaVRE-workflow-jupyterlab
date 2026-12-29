@@ -5,6 +5,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Alert from '@mui/material/Alert';
+import Snackbar from '@mui/material/Snackbar';
 import * as actions from '@mrblenny/react-flow-chart/src/container/actions';
 import {
   FlowChart,
@@ -13,7 +14,12 @@ import {
 } from '@mrblenny/react-flow-chart';
 
 import { ICell } from '../naavre-common/types/NaaVRECatalogue/WorkflowCells';
-import { IChart, IChartParam, validateLink } from '../utils/chart';
+import {
+  hasDirectedCycle,
+  IChart,
+  IChartParam,
+  validateLink
+} from '../utils/chart';
 import { theme } from '../Theme';
 import { SettingsContext } from '../settings';
 import { nodeCustomFactory } from './chart/DraftNode';
@@ -59,6 +65,7 @@ export interface IState {
   selectedNodeTitle: ISelectedNodeTitle | null;
   workflowActionDialog: IWorkflowActionDialogState;
   draftCellSaveError: string | null;
+  cycleWarning: string | null;
   catalogueRefreshKey: number;
 }
 
@@ -73,6 +80,7 @@ export const DefaultState: IState = {
     action: 'run'
   },
   draftCellSaveError: null,
+  cycleWarning: null,
   catalogueRefreshKey: 0
 };
 
@@ -101,10 +109,23 @@ export class Composer extends React.Component<IProps, IState> {
     actions,
     (func: any, actionKey) =>
       (...args: any) => {
+        const chartHadCycle =
+          actionKey === 'onLinkComplete' &&
+          this.state.chart !== null &&
+          hasDirectedCycle(this.state.chart);
         const newChartTransformer = func(...args);
         const newChart: IChart = newChartTransformer(this.state.chart);
         let selectedNodeTitle = this.state.selectedNodeTitle;
         switch (actionKey) {
+          case 'onLinkComplete': {
+            if (!chartHadCycle && hasDirectedCycle(newChart)) {
+              this.setState({
+                cycleWarning:
+                  'This edge creates a cycle in the workflow. Cyclic workflows may not run correctly.'
+              });
+            }
+            break;
+          }
           case 'onDeleteKey': {
             // Remove params that reference removed nodes
             newChart.properties.params = newChart.properties.params.filter(
@@ -374,6 +395,20 @@ export class Composer extends React.Component<IProps, IState> {
                 {this.state.draftCellSaveError}
               </Alert>
             )}
+            <Snackbar
+              open={this.state.cycleWarning !== null}
+              autoHideDuration={7000}
+              onClose={() => this.setState({ cycleWarning: null })}
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+            >
+              <Alert
+                severity="error"
+                onClose={() => this.setState({ cycleWarning: null })}
+                sx={{ width: '100%' }}
+              >
+                {this.state.cycleWarning}
+              </Alert>
+            </Snackbar>
             <div
               style={{
                 display: 'flex',

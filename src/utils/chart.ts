@@ -105,6 +105,46 @@ export function validateLink(props: IOnLinkCompleteInput): boolean {
   return true;
 }
 
+export function hasDirectedCycle(chart: {
+  nodes: Record<string, unknown>;
+  links: Record<string, { from: { nodeId: string }; to: { nodeId?: string } }>;
+}): boolean {
+  const adjacency = new Map<string, string[]>(
+    Object.keys(chart.nodes).map(nodeId => [nodeId, []])
+  );
+  Object.values(chart.links).forEach(link => {
+    const fromNodeId = link.from.nodeId;
+    const toNodeId = link.to.nodeId;
+    if (fromNodeId && toNodeId && adjacency.has(fromNodeId)) {
+      adjacency.get(fromNodeId)?.push(toNodeId);
+    }
+  });
+
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+
+  const visit = (nodeId: string): boolean => {
+    if (visiting.has(nodeId)) {
+      return true;
+    }
+    if (visited.has(nodeId)) {
+      return false;
+    }
+
+    visiting.add(nodeId);
+    for (const nextNodeId of adjacency.get(nodeId) ?? []) {
+      if (adjacency.has(nextNodeId) && visit(nextNodeId)) {
+        return true;
+      }
+    }
+    visiting.delete(nodeId);
+    visited.add(nodeId);
+    return false;
+  };
+
+  return Array.from(adjacency.keys()).some(nodeId => visit(nodeId));
+}
+
 export function getChartParam(
   chart: IChart | null,
   ChartParam: IChartParam
