@@ -24,6 +24,10 @@ import {
 const VARIABLE_TYPES: VariableType[] = ['str', 'int', 'float', 'list'];
 const DEFAULT_TYPE: VariableType = 'str';
 
+function isValidIOName(name: string): boolean {
+  return /^[A-Za-z][A-Za-z0-9_]*$/.test(name);
+}
+
 export interface IDraftComponentVariable {
   name: string;
   type: VariableType;
@@ -188,21 +192,19 @@ export function DraftComponentDialog({
   );
   const hasEmptyName = names.some(name => name === '');
   const hasDuplicateName = duplicateNames.length > 0;
-  const namesWithSpaces = Array.from(
+  const invalidIONames = Array.from(
     new Set(
       allVariables
-        .filter(
-          variable => variable.name.trim() !== '' && /\s/.test(variable.name)
-        )
         .map(variable => variable.name.trim())
+        .filter(name => name !== '' && !isValidIOName(name))
     )
   );
-  const hasSpacesInName = namesWithSpaces.length > 0;
+  const hasInvalidIOName = invalidIONames.length > 0;
   const isValid =
     trimmedTitle !== '' &&
     !hasEmptyName &&
     !hasDuplicateName &&
-    !hasSpacesInName &&
+    !hasInvalidIOName &&
     !saving;
 
   const handleSave = async () => {
@@ -311,10 +313,11 @@ export function DraftComponentDialog({
             {Array.from(new Set(duplicateNames)).join(', ')}
           </Alert>
         )}
-        {hasSpacesInName && (
+        {hasInvalidIOName && (
           <Alert severity="error" sx={{ mt: 2 }}>
-            Input and output names cannot contain whitespace:{' '}
-            {namesWithSpaces.join(', ')}
+            Input and output names must be valid identifiers in both Python and
+            R (start with a letter and contain only letters, numbers, and
+            underscores): {invalidIONames.join(', ')}
           </Alert>
         )}
         {error !== null && (
