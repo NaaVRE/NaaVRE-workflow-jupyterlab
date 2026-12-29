@@ -188,8 +188,22 @@ export function DraftComponentDialog({
   );
   const hasEmptyName = names.some(name => name === '');
   const hasDuplicateName = duplicateNames.length > 0;
+  const namesWithSpaces = Array.from(
+    new Set(
+      allVariables
+        .filter(
+          variable => variable.name.trim() !== '' && /\s/.test(variable.name)
+        )
+        .map(variable => variable.name.trim())
+    )
+  );
+  const hasSpacesInName = namesWithSpaces.length > 0;
   const isValid =
-    trimmedTitle !== '' && !hasEmptyName && !hasDuplicateName && !saving;
+    trimmedTitle !== '' &&
+    !hasEmptyName &&
+    !hasDuplicateName &&
+    !hasSpacesInName &&
+    !saving;
 
   const handleSave = async () => {
     if (!isValid) {
@@ -295,6 +309,12 @@ export function DraftComponentDialog({
           <Alert severity="error" sx={{ mt: 2 }}>
             Input and output names must be unique:{' '}
             {Array.from(new Set(duplicateNames)).join(', ')}
+          </Alert>
+        )}
+        {hasSpacesInName && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Input and output names cannot contain whitespace:{' '}
+            {namesWithSpaces.join(', ')}
           </Alert>
         )}
         {error !== null && (
