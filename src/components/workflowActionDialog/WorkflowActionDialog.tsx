@@ -23,6 +23,8 @@ import Alert from '@mui/material/Alert';
 import { getChartParam, IChart, normalizeChart } from '../../utils/chart';
 import { JupyterContext } from '../../jupyter-context';
 import { PathExt } from '@jupyterlab/coreutils';
+import dayjs from 'dayjs';
+import { UserInfoContext } from '../cells/UserInfoContext';
 import { SettingsContext } from '../../settings';
 import { addArgoWorkflowRunToCatalogue } from '../../utils/catalog';
 
@@ -93,6 +95,7 @@ export function WorkflowActionDialog({
       <DialogTitle>{getWorkflowActionLabel(action)} Workflow</DialogTitle>
       <DialogContent>
         <WorkflowActionDialogContent
+          open={open}
           onClose={onClose}
           action={action}
           chart={chart}
@@ -103,20 +106,36 @@ export function WorkflowActionDialog({
 }
 
 function WorkflowActionDialogContent({
+  open,
   onClose,
   action,
   chart
 }: {
+  open: boolean;
   onClose: () => void;
   action: WorkflowAction;
   chart: IChart;
 }) {
   const settings = useContext(SettingsContext);
+  const userInfo = useContext(UserInfoContext);
   const { app, docManager, browserFactory, labShell, workflowRuns } =
     useContext(JupyterContext);
+  const currentWidget = labShell?.currentWidget;
+  const context = currentWidget && docManager?.contextForWidget(currentWidget);
+  const baseName = context
+    ? PathExt.basename(context.path, PathExt.extname(context.path))
+    : 'workflow';
+  const username = userInfo.preferred_username || userInfo.username;
+  const getProposedWorkflowRunName = () =>
+    [baseName, username, dayjs().format('YYYY-MM-DD_HH-mm')]
+      .filter(Boolean)
+      .join('_');
   const [params, setParams] = useState<{ [name: string]: IParamFormValue }>({});
   const [secrets, setSecrets] = useState<{ [name: string]: ISecretFormValue }>(
     {}
+  );
+  const [workflowRunName, setWorkflowRunName] = useState(
+    getProposedWorkflowRunName
   );
   const [cron, setCron] = useState<string | null>(null);
   const [hasDraftCells, setHasDraftCells] = useState<boolean>(false);
@@ -124,6 +143,12 @@ function WorkflowActionDialogContent({
     useState<SubmitWorkflowResponse | null>(null);
   const [exportedWorkflow, setExportedWorkflow] = useState<string | null>(null);
   const [catalogueError, setCatalogueError] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (open) {
+      setWorkflowRunName(getProposedWorkflowRunName());
+    }
+  }, [baseName, open, username]);
 
   const setParam = (name: string, value: IParamFormValue) => {
     setParams(prevState => ({ ...prevState, [name]: value }));
@@ -206,6 +231,7 @@ function WorkflowActionDialogContent({
     Object.values(secrets).forEach(secret => {
       all_filled = all_filled && secret.value !== null;
     });
+    all_filled = all_filled && workflowRunName.trim() === '';
     return all_filled;
   };
 
@@ -270,12 +296,6 @@ function WorkflowActionDialogContent({
         });
       });
     });
-    const currentWidget = labShell?.currentWidget;
-    const context =
-      currentWidget && docManager?.contextForWidget(currentWidget);
-    const baseName = context
-      ? PathExt.basename(context.path, PathExt.extname(context.path))
-      : 'workflow';
     const normalizedChart = normalizeChart(chart);
     NaaVREExternalService(
       'POST',
@@ -300,7 +320,7 @@ function WorkflowActionDialogContent({
             try {
               await addArgoWorkflowRunToCatalogue({
                 chart: normalizedChart,
-                title: baseName,
+                title: workflowRunName.trim(),
                 runUrl: data.run_url,
                 parameters: paramsPayload,
                 settings: settings,
@@ -433,6 +453,16 @@ function WorkflowActionDialogContent({
           </div>
         ) : (
           <div>
+            {action === 'run' && (
+              <TextField
+                label="Workflow Run Name"
+                value={workflowRunName}
+                onChange={event => setWorkflowRunName(event.target.value)}
+                required
+                fullWidth
+                style={{ marginBottom: '1rem', marginTop: '1rem' }}
+              />
+            )}
             {Object.keys(params).length !== 0 && (
               <div
                 style={{
@@ -509,7 +539,10 @@ function WorkflowActionDialogContent({
                 className={'lw-panel-button'}
                 onClick={() => doWorkflowAction(params, secrets)}
                 color="primary"
-                disabled={hasDraftCells || !allValuesFilled()}
+                disabled={
+                  hasDraftCells ||
+                  !allValuesFilled()
+                }
                 style={{
                   float: 'right'
                 }}

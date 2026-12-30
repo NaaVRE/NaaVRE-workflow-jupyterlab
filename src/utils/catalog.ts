@@ -364,7 +364,7 @@ export async function addArgoWorkflowRunToCatalogue({
     `${settings.catalogueServiceUrl}/workflow-runs/argo/`,
     { accept: 'application/json' },
     {
-      title: runUrl.split('/').at(-1) || title,
+      title: title || runUrl.split('/').at(-1),
       virtual_lab: settings.virtualLab,
       workflow_file: workflowFile.url,
       parameters: parameters,
