@@ -24,6 +24,10 @@ import {
 const VARIABLE_TYPES: VariableType[] = ['str', 'int', 'float', 'list'];
 const DEFAULT_TYPE: VariableType = 'str';
 
+function isValidIOName(name: string): boolean {
+  return /^[A-Za-z][A-Za-z0-9_]*$/.test(name);
+}
+
 export interface IDraftComponentVariable {
   name: string;
   type: VariableType;
@@ -50,11 +54,13 @@ function toVariables(
 function VariableListEditor({
   label,
   variables,
-  setVariables
+  setVariables,
+  invalidNames
 }: {
   label: string;
   variables: IDraftComponentVariable[];
   setVariables: (variables: IDraftComponentVariable[]) => void;
+  invalidNames: Set<string>;
 }) {
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const nameFieldRefs = useRef<Array<HTMLInputElement | null>>([]);
@@ -101,49 +107,57 @@ function VariableListEditor({
           No {label.toLowerCase()} yet.
         </Typography>
       )}
-      {variables.map((variable, index) => (
-        <Stack
-          key={`${variable.originalName ?? 'new'}-${index}`}
-          direction="row"
-          spacing={1}
-          sx={{ mt: 1 }}
-        >
-          <TextField
-            size="small"
-            label="Name"
-            value={variable.name}
-            onChange={event => update(index, { name: event.target.value })}
-            inputRef={element => {
-              nameFieldRefs.current[index] = element;
-            }}
-            sx={{ flex: 2 }}
-          />
-          <FormControl size="small" sx={{ flex: 1 }}>
-            <InputLabel>Type</InputLabel>
-            <Select
-              label="Type"
-              value={variable.type}
-              onChange={event =>
-                update(index, { type: event.target.value as VariableType })
+      {variables.map((variable, index) => {
+        const trimmedName = variable.name.trim();
+        const invalid = trimmedName === '' || invalidNames.has(trimmedName);
+        return (
+          <Stack
+            key={`${variable.originalName ?? 'new'}-${index}`}
+            direction="row"
+            spacing={1}
+            sx={{ mt: 1 }}
+          >
+            <TextField
+              size="small"
+              label="Name"
+              value={variable.name}
+              error={invalid}
+              onChange={event => update(index, { name: event.target.value })}
+              inputRef={element => {
+                nameFieldRefs.current[index] = element;
+              }}
+              sx={{
+                flex: 2,
+                '& .MuiInputBase-input.Mui-error': { color: 'error.main' }
+              }}
+            />
+            <FormControl size="small" sx={{ flex: 1 }}>
+              <InputLabel>Type</InputLabel>
+              <Select
+                label="Type"
+                value={variable.type}
+                onChange={event =>
+                  update(index, { type: event.target.value as VariableType })
+                }
+              >
+                {VARIABLE_TYPES.map(type => (
+                  <MenuItem key={type} value={type}>
+                    {type}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <IconButton
+              aria-label={`Remove ${label} ${index + 1}`}
+              onClick={() =>
+                setVariables(variables.filter((_, i) => i !== index))
               }
             >
-              {VARIABLE_TYPES.map(type => (
-                <MenuItem key={type} value={type}>
-                  {type}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <IconButton
-            aria-label={`Remove ${label} ${index + 1}`}
-            onClick={() =>
-              setVariables(variables.filter((_, i) => i !== index))
-            }
-          >
-            <DeleteOutlineIcon />
-          </IconButton>
-        </Stack>
-      ))}
+              <DeleteOutlineIcon />
+            </IconButton>
+          </Stack>
+        );
+      })}
     </>
   );
 }
@@ -188,8 +202,21 @@ export function DraftComponentDialog({
   );
   const hasEmptyName = names.some(name => name === '');
   const hasDuplicateName = duplicateNames.length > 0;
+  const invalidIONames = Array.from(
+    new Set(
+      allVariables
+        .map(variable => variable.name.trim())
+        .filter(name => name !== '' && !isValidIOName(name))
+    )
+  );
+  const hasInvalidIOName = invalidIONames.length > 0;
+  const invalidNames = new Set([...invalidIONames, ...duplicateNames]);
   const isValid =
-    trimmedTitle !== '' && !hasEmptyName && !hasDuplicateName && !saving;
+    trimmedTitle !== '' &&
+    !hasEmptyName &&
+    !hasDuplicateName &&
+    !hasInvalidIOName &&
+    !saving;
 
   const handleSave = async () => {
     if (!isValid) {
@@ -275,11 +302,13 @@ export function DraftComponentDialog({
           label="Inputs"
           variables={inputs}
           setVariables={setInputs}
+          invalidNames={invalidNames}
         />
         <VariableListEditor
           label="Outputs"
           variables={outputs}
           setVariables={setOutputs}
+          invalidNames={invalidNames}
         />
         {trimmedTitle === '' && (
           <Alert severity="error" sx={{ mt: 2 }}>
@@ -295,6 +324,13 @@ export function DraftComponentDialog({
           <Alert severity="error" sx={{ mt: 2 }}>
             Input and output names must be unique:{' '}
             {Array.from(new Set(duplicateNames)).join(', ')}
+          </Alert>
+        )}
+        {hasInvalidIOName && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Input and output names must be valid identifiers in both Python and
+            R (start with a letter and contain only letters, numbers, and
+            underscores): {invalidIONames.join(', ')}
           </Alert>
         )}
         {error !== null && (
