@@ -34,12 +34,14 @@ import {
   isCellNameAvailable,
   upsertDraftCellInCatalogue
 } from '../utils/catalog';
+import { specialCells } from '../utils/specialCells';
 import { IUserInfo } from '../hooks/use-user-info';
 
 import { updateDraftComponentDefinition } from './chart/NodeIO';
 
 interface ISelectedNodeTitle {
   nodeId: string;
+  mode: 'create' | 'edit' | 'duplicate';
 }
 
 export interface IProps {
@@ -155,7 +157,10 @@ export class Composer extends React.Component<IProps, IState> {
                 )
               };
               newChart.nodes[abstractDraftNodeId] = normalizedNode;
-              selectedNodeTitle = { nodeId: abstractDraftNodeId };
+              selectedNodeTitle = {
+                nodeId: abstractDraftNodeId,
+                mode: 'create'
+              };
             }
             break;
           }
@@ -196,7 +201,7 @@ export class Composer extends React.Component<IProps, IState> {
   };
 
   setSelectedNodeTitle = (nodeId: string) => {
-    this.setState({ selectedNodeTitle: { nodeId } });
+    this.setState({ selectedNodeTitle: { nodeId, mode: 'edit' } });
   };
 
   saveDraftCellToCatalogue = (nodeId: string, cell: ICell) => {
@@ -275,6 +280,45 @@ export class Composer extends React.Component<IProps, IState> {
 
     const chart = this.state.chart;
     const node = chart?.nodes[selectedNodeTitle.nodeId];
+    if (selectedNodeTitle.mode === 'duplicate') {
+      if (node === undefined) {
+        throw new Error(
+          `Cannot duplicate missing node: ${selectedNodeTitle.nodeId}`
+        );
+      }
+      const owner = this.props.userinfo?.preferred_username;
+      if (!owner) {
+        throw new Error(
+          'Cannot save a new draft workflow component before user information is available'
+        );
+      }
+      const draftTemplate = specialCells.find(
+        cell => cell.url === 'new-draft-component'
+      );
+      if (draftTemplate === undefined) {
+        throw new Error('New draft workflow component template is missing');
+      }
+      const { type, ...draftCellTemplate } = draftTemplate;
+      if (type !== 'abstract-draft') {
+        throw new Error('New draft workflow component template is invalid');
+      }
+      await upsertDraftCellInCatalogue(
+        {
+          ...draftCellTemplate,
+          owner,
+          title: definition.title,
+          description: definition.description,
+          inputs: definition.inputs.map(({ name, type }) => ({ name, type })),
+          outputs: definition.outputs.map(({ name, type }) => ({ name, type }))
+        },
+        this.context
+      );
+      this.setState(state => ({
+        catalogueRefreshKey: state.catalogueRefreshKey + 1
+      }));
+      return;
+    }
+
     if (
       chart === null ||
       node === undefined ||
@@ -336,6 +380,12 @@ export class Composer extends React.Component<IProps, IState> {
         </ThemeProvider>
       );
     } else {
+      const selectedNode = this.state.selectedNodeTitle
+        ? this.state.chart.nodes[this.state.selectedNodeTitle.nodeId]
+        : undefined;
+      const selectedCell = selectedNode?.properties.cell;
+      const initialDraftCell = selectedCell ?? null;
+
       return (
         <ThemeProvider theme={theme}>
           <div
@@ -401,6 +451,14 @@ export class Composer extends React.Component<IProps, IState> {
                   setChart={this.setChart}
                   callbacks={this.chartStateActions}
                   config={this.chartConfig}
+                  onDuplicateAsDraft={node =>
+                    this.setState({
+                      selectedNodeTitle: {
+                        nodeId: node.id,
+                        mode: 'duplicate'
+                      }
+                    })
+                  }
                 />
               )}
               <NodeParamValueDialog
@@ -411,13 +469,12 @@ export class Composer extends React.Component<IProps, IState> {
               />
               <DraftComponentDialog
                 open={this.state.selectedNodeTitle !== null}
-                initialCell={
-                  this.state.selectedNodeTitle
-                    ? (this.state.chart.nodes[
-                        this.state.selectedNodeTitle.nodeId
-                      ]?.properties.cell ?? null)
-                    : null
+                dialogTitle={
+                  this.state.selectedNodeTitle?.mode === 'duplicate'
+                    ? 'Duplicate as draft'
+                    : undefined
                 }
+                initialCell={initialDraftCell}
                 onClose={() => this.setState({ selectedNodeTitle: null })}
                 onSave={this.saveDraftComponentDefinition}
                 isTitleAvailable={title => {
@@ -429,11 +486,21 @@ export class Composer extends React.Component<IProps, IState> {
                   if (node === undefined) {
                     return Promise.resolve(false);
                   }
-                  if (node.properties.cell.title === title) {
+                  if (
+                    node.properties.cell.title === title &&
+                    this.state.selectedNodeTitle?.mode === 'edit' &&
+                    node.properties.cell.is_draft === true &&
+                    node.properties.cell.owner ===
+                      this.props.userinfo?.preferred_username
+                  ) {
                     return Promise.resolve(true);
                   }
                   return isCellNameAvailable(title, this.context);
                 }}
+                checkTitleAvailabilityOnSave={
+                  this.state.selectedNodeTitle?.mode === 'create' ||
+                  this.state.selectedNodeTitle?.mode === 'duplicate'
+                }
               />
               {this.state.selectedCellInList && (
                 <CellPopup

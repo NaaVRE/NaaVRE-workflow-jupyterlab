@@ -151,15 +151,19 @@ function VariableListEditor({
 export function DraftComponentDialog({
   open,
   initialCell,
+  dialogTitle = 'Edit draft component',
   onClose,
   onSave,
-  isTitleAvailable
+  isTitleAvailable,
+  checkTitleAvailabilityOnSave = false
 }: {
   open: boolean;
   initialCell: ICell | null;
+  dialogTitle?: string;
   onClose: () => void;
   onSave: (definition: IDraftComponentDefinition) => void | Promise<void>;
   isTitleAvailable: (title: string) => Promise<boolean>;
+  checkTitleAvailabilityOnSave?: boolean;
 }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -199,7 +203,7 @@ export function DraftComponentDialog({
     setSaving(true);
     setError(null);
     try {
-      if (trimmedTitle !== initialCell?.title) {
+      if (checkTitleAvailabilityOnSave || trimmedTitle !== initialCell?.title) {
         if (!(await isTitleAvailable(trimmedTitle))) {
           setError(
             'A workflow component with this title already exists in the catalogue.'
@@ -246,9 +250,7 @@ export function DraftComponentDialog({
       maxWidth="sm"
       fullWidth
     >
-      <DialogTitle id="draft-component-dialog-title">
-        Edit draft component
-      </DialogTitle>
+      <DialogTitle id="draft-component-dialog-title">{dialogTitle}</DialogTitle>
       <DialogContent>
         <TextField
           autoFocus

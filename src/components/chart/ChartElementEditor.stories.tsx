@@ -22,6 +22,7 @@ export const Default: Story = {
       (func: any) =>
         (...args: any) => {}
     ) as typeof actions,
+    onDuplicateAsDraft: node => {},
     config: {
       readonly: false
     }

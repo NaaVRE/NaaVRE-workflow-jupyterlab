@@ -30,12 +30,14 @@ export function ChartElementEditor({
   chart,
   setChart,
   callbacks,
-  config
+  config,
+  onDuplicateAsDraft
 }: {
   chart: IChart;
   setChart: (chart: IChart) => void;
   callbacks: IFlowChartCallbacks;
   config: IConfig;
+  onDuplicateAsDraft: (node: INode) => void;
 }) {
   // when no chart element is selected, chart.selected === {}
   if (!chart.selected.id) {
@@ -74,7 +76,17 @@ export function ChartElementEditor({
           onClose={onClose}
         />
       )}
-      <div style={{ margin: '15px' }}>
+      <div style={{ margin: '15px', display: 'flex', gap: '8px' }}>
+        {chart.selected.type === 'node' && (
+          <Button
+            variant="outlined"
+            onClick={() =>
+              onDuplicateAsDraft(chart.nodes[chart.selected.id as string])
+            }
+          >
+            Duplicate as draft
+          </Button>
+        )}
         <Button
           variant="contained"
           onClick={() => {
