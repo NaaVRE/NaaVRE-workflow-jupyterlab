@@ -30,6 +30,9 @@ export interface IChartProps {
 
 export interface INode extends INodeRFC<INodeProps> {}
 export interface IChart extends IChartRFC<IChartProps, INodeProps> {}
+export type SetChart = (
+  chart: IChart | ((previousChart: IChart | null) => IChart | null)
+) => void;
 
 export const defaultChart: IChart = {
   offset: {
@@ -94,6 +97,59 @@ export function cellToChartNode(cell: ICell | ISpecialCell): INode {
       })
     ])
   };
+}
+
+export function replaceDraftComponentOccurrences(
+  chart: IChart,
+  draftNodeId: string,
+  implementedCell: ICell
+): IChart {
+  const draftNode = chart.nodes[draftNodeId];
+  if (draftNode?.properties.cell.is_draft !== true) {
+    return chart;
+  }
+
+  const draftUrl = draftNode.properties.cell.url;
+  const replacedNodeIds = new Set(
+    Object.values(chart.nodes)
+      .filter(
+        node =>
+          node.properties.cell.is_draft === true &&
+          node.properties.cell.url === draftUrl
+      )
+      .map(node => node.id)
+  );
+  const nodes = { ...chart.nodes };
+  for (const nodeId of replacedNodeIds) {
+    const oldNode = chart.nodes[nodeId];
+    const replacement = cellToChartNode(implementedCell);
+    nodes[nodeId] = {
+      ...replacement,
+      id: nodeId,
+      position: oldNode.position
+    };
+  }
+
+  const links = Object.fromEntries(
+    Object.entries(chart.links).filter(([, link]) => {
+      const fromNodeId = link.from.nodeId;
+      const toNodeId = link.to.nodeId;
+      const fromNode = fromNodeId === undefined ? undefined : nodes[fromNodeId];
+      const toNode = toNodeId === undefined ? undefined : nodes[toNodeId];
+      return (
+        (fromNodeId === undefined ||
+          !replacedNodeIds.has(fromNodeId) ||
+          link.from.portId === undefined ||
+          fromNode?.ports[link.from.portId] !== undefined) &&
+        (toNodeId === undefined ||
+          !replacedNodeIds.has(toNodeId) ||
+          link.to.portId === undefined ||
+          toNode?.ports[link.to.portId] !== undefined)
+      );
+    })
+  );
+
+  return { ...chart, nodes, links };
 }
 
 export function validateLink(props: IOnLinkCompleteInput): boolean {

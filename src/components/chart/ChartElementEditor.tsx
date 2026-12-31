@@ -9,19 +9,57 @@ import {
 
 import { CellInfo } from '../common/CellInfo';
 import { CellInfoHeader } from '../common/CellInfoHeader';
-import { IChart, INode } from '../../utils/chart';
+import {
+  IChart,
+  INode,
+  replaceDraftComponentOccurrences,
+  SetChart
+} from '../../utils/chart';
+import { ReplaceDraftComponentDialog } from './ReplaceDraftComponentDialog';
 
 function LinkEditor({ link, onClose }: { link: ILink; onClose: () => void }) {
   return <CellInfoHeader onClose={onClose}>Link</CellInfoHeader>;
 }
 
-function NodeEditor({ node, onClose }: { node: INode; onClose: () => void }) {
+function NodeEditor({
+  node,
+  setChart,
+  onClose
+}: {
+  node: INode;
+  setChart: SetChart;
+  onClose: () => void;
+}) {
+  const [replaceDialogOpen, setReplaceDialogOpen] = React.useState(false);
+  const cell = node.properties.cell;
+
   return (
     <>
-      <CellInfoHeader onClose={onClose}>
-        {node.properties.cell.title}
-      </CellInfoHeader>
-      <CellInfo cell={node.properties.cell} />
+      <CellInfoHeader onClose={onClose}>{cell.title}</CellInfoHeader>
+      <CellInfo cell={cell} />
+      {cell.is_draft === true && (
+        <div style={{ margin: '15px' }}>
+          <Button variant="outlined" onClick={() => setReplaceDialogOpen(true)}>
+            Replace with containerized component
+          </Button>
+          <ReplaceDraftComponentDialog
+            open={replaceDialogOpen}
+            draftCell={cell}
+            onClose={() => setReplaceDialogOpen(false)}
+            onReplace={implementedCell =>
+              setChart(currentChart =>
+                currentChart
+                  ? replaceDraftComponentOccurrences(
+                      currentChart,
+                      node.id,
+                      implementedCell
+                    )
+                  : currentChart
+              )
+            }
+          />
+        </div>
+      )}
     </>
   );
 }
@@ -33,7 +71,7 @@ export function ChartElementEditor({
   config
 }: {
   chart: IChart;
-  setChart: (chart: IChart) => void;
+  setChart: SetChart;
   callbacks: IFlowChartCallbacks;
   config: IConfig;
 }) {
@@ -43,10 +81,9 @@ export function ChartElementEditor({
   }
 
   function onClose() {
-    setChart({
-      ...chart,
-      selected: {}
-    });
+    setChart(currentChart =>
+      currentChart ? { ...currentChart, selected: {} } : currentChart
+    );
   }
 
   return (
@@ -71,6 +108,7 @@ export function ChartElementEditor({
       {chart.selected.type === 'node' && (
         <NodeEditor
           node={chart.nodes[chart.selected.id as string]}
+          setChart={setChart}
           onClose={onClose}
         />
       )}
